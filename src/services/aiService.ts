@@ -2,22 +2,58 @@ export interface AIStatusResponse {
   configured: boolean;
   authConfigured: boolean;
   model: string | null;
+  reachable: boolean;
+  error?: string;
 }
 
 export async function getAIStatus(): Promise<AIStatusResponse> {
   try {
-    const response = await fetch('/api/ai/status');
+    const response = await fetch('/api/ai/status', { cache: 'no-store' });
+    const contentType = response.headers.get('content-type') || '';
+
     if (!response.ok) {
-      return { configured: false, authConfigured: false, model: null };
+      let serverError = '';
+      if (contentType.includes('application/json')) {
+        const body = (await response.json().catch(() => ({}))) as { error?: string };
+        serverError = typeof body.error === 'string' ? body.error : '';
+      }
+      return {
+        configured: false,
+        authConfigured: false,
+        model: null,
+        reachable: false,
+        error:
+          serverError ||
+          `The AI status endpoint (/api/ai/status) returned HTTP ${response.status}. Confirm the serverless API routes are deployed.`,
+      };
     }
+
+    if (!contentType.includes('application/json')) {
+      return {
+        configured: false,
+        authConfigured: false,
+        model: null,
+        reachable: false,
+        error:
+          'The AI status endpoint (/api/ai/status) returned an unexpected non-JSON response. Confirm API routes are not rewritten to index.html.',
+      };
+    }
+
     const data = (await response.json()) as Partial<AIStatusResponse>;
     return {
       configured: Boolean(data.configured),
       authConfigured: Boolean(data.authConfigured),
       model: typeof data.model === 'string' ? data.model : null,
+      reachable: true,
     };
   } catch {
-    return { configured: false, authConfigured: false, model: null };
+    return {
+      configured: false,
+      authConfigured: false,
+      model: null,
+      reachable: false,
+      error: 'Unable to reach the AI backend (/api/ai/status). Check your network or deployment.',
+    };
   }
 }
 
@@ -34,7 +70,10 @@ export async function askAssistant(prompt: string, accessToken: string): Promise
   const payload = (await response.json().catch(() => ({}))) as { reply?: string; error?: string };
 
   if (!response.ok) {
-    throw new Error(payload.error || 'Unable to get a response from the AI Assistant.');
+    throw new Error(
+      payload.error ||
+        `Unable to get a response from the AI Assistant (HTTP ${response.status}).`,
+    );
   }
 
   if (!payload.reply) {
@@ -56,7 +95,7 @@ export interface ProgrammingHelpRequest {
 
 export async function askProgrammingHelp(
   input: ProgrammingHelpRequest,
-  accessToken: string
+  accessToken: string,
 ): Promise<string> {
   const response = await fetch('/api/ai/programming-help', {
     method: 'POST',
@@ -70,7 +109,9 @@ export async function askProgrammingHelp(
   const payload = (await response.json().catch(() => ({}))) as { reply?: string; error?: string };
 
   if (!response.ok) {
-    throw new Error(payload.error || 'Unable to get programming guidance right now.');
+    throw new Error(
+      payload.error || `Unable to get programming guidance right now (HTTP ${response.status}).`,
+    );
   }
 
   if (!payload.reply) {

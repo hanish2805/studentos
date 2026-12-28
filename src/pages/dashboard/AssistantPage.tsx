@@ -43,7 +43,9 @@ export function AssistantPage() {
     };
   }, []);
 
-  const canSend = Boolean(status?.configured && status?.authConfigured && session?.access_token);
+  const canSend = Boolean(
+    status?.reachable && status?.configured && status?.authConfigured && session?.access_token,
+  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -89,15 +91,21 @@ export function AssistantPage() {
           </p>
         </section>
 
-        {!statusLoading && !status?.configured && (
+        {!statusLoading && status && !status.reachable && (
+          <AlertBanner variant="error" title="AI backend unavailable">
+            <p>{status.error || 'Unable to reach the AI backend endpoint.'}</p>
+          </AlertBanner>
+        )}
+
+        {!statusLoading && status?.reachable && !status.configured && (
           <AlertBanner variant="info" title="AI backend not configured yet">
             <p>
-              To activate live responses, configure <code className="font-mono text-xs">GEMINI_API_KEY</code> on the server side in your environment or Settings &gt; Secrets panel.
+              To activate live responses, configure <code className="font-mono text-xs">GEMINI_API_KEY</code> on the server side in your deployment environment variables (or Settings &gt; Secrets panel).
             </p>
           </AlertBanner>
         )}
 
-        {!statusLoading && status?.configured && !status?.authConfigured && (
+        {!statusLoading && status?.reachable && status.configured && !status.authConfigured && (
           <AlertBanner variant="warning" title="Session verification pending">
             <p>
               Connect Supabase on the server environment so your signed-in session can be verified before calling the assistant.
