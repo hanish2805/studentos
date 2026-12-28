@@ -1,0 +1,6 @@
+{
+  "name": "StudentOS",
+  "description": "An all-in-one academic productivity platform for college students, built with React, TypeScript, Tailwind CSS, Supabase Auth, and PostgreSQL.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
