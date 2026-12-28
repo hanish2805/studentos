@@ -1,5 +1,17 @@
-const rawSupabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() ?? '';
-const rawSupabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() ?? '';
+function normalizeEnvValue(value: string | undefined): string {
+  const trimmed = (value ?? '').trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+const rawSupabaseUrl = normalizeEnvValue(import.meta.env.VITE_SUPABASE_URL);
+const rawSupabaseAnonKey = normalizeEnvValue(import.meta.env.VITE_SUPABASE_ANON_KEY);
 
 function isValidUrl(value: string): boolean {
   if (!value || value.includes('YOUR_PROJECT_REF')) return false;
@@ -12,7 +24,9 @@ function isValidUrl(value: string): boolean {
 }
 
 function isValidAnonKey(value: string): boolean {
-  return Boolean(value) && !value.includes('YOUR_SUPABASE_ANON_KEY') && value.length > 20;
+  if (!value || value.includes('YOUR_SUPABASE_ANON_KEY')) return false;
+  if (value.startsWith('sb_secret_')) return false;
+  return value.length > 20;
 }
 
 export const env = {
