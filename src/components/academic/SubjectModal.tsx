@@ -196,9 +196,12 @@ export function SubjectModal({
                 id="subject-group"
                 value={groupId}
                 onChange={(e) => setGroupId(e.target.value)}
-                className="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                className="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-blue-500 dark:focus:ring-blue-500/25"
               >
                 <option value="">No group</option>
+                {groupId && !groups.some((g) => g.id === groupId) && (
+                  <option value={groupId}>Unavailable group (choose another or None)</option>
+                )}
                 {groups.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name} ({getGroupTypeLabel(g.group_type)})

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Loader2, X } from 'lucide-react';
+import { AlertBanner } from '../common/AlertBanner';
 
 interface ConfirmDeleteDialogProps {
   open: boolean;
@@ -8,6 +9,7 @@ interface ConfirmDeleteDialogProps {
   confirmLabel?: string;
   loadingLabel?: string;
   loading?: boolean;
+  error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -19,6 +21,7 @@ export function ConfirmDeleteDialog({
   confirmLabel = 'Delete',
   loadingLabel = 'Deleting...',
   loading = false,
+  error = null,
   onConfirm,
   onCancel,
 }: ConfirmDeleteDialogProps) {
@@ -71,6 +74,12 @@ export function ConfirmDeleteDialog({
         >
           {description}
         </p>
+
+        {error && (
+          <div className="mt-4">
+            <AlertBanner variant="error">{error}</AlertBanner>
+          </div>
+        )}
 
         <div className="mt-6 flex items-center justify-end gap-2.5">
           <button

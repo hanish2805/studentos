@@ -75,6 +75,7 @@ export function AcademicManagementPage() {
     | null
   >(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -230,6 +231,7 @@ export function AcademicManagementPage() {
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
+    setDeleteError(null);
     setNotice(null);
     try {
       if (deleteTarget.kind === 'subject') {
@@ -259,10 +261,13 @@ export function AcademicManagementPage() {
         });
       }
       setDeleteTarget(null);
+      setDeleteError(null);
     } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to delete right now.';
+      setDeleteError(message);
       setNotice({
         variant: 'error',
-        message: err instanceof Error ? err.message : 'Unable to delete right now.',
+        message,
       });
     } finally {
       setDeleting(false);
@@ -423,7 +428,10 @@ export function AcademicManagementPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setDeleteTarget({ kind: 'group', item: group })}
+                        onClick={() => {
+                          setDeleteError(null);
+                          setDeleteTarget({ kind: 'group', item: group });
+                        }}
                         aria-label={`Delete group ${group.name}`}
                         title="Delete group"
                         className={`inline-flex h-full w-7 items-center justify-center rounded-r-lg transition-colors ${
@@ -448,7 +456,7 @@ export function AcademicManagementPage() {
               <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
                 <div className="relative flex-1">
                   <Search
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400"
                     aria-hidden="true"
                   />
                   <input
@@ -457,7 +465,7 @@ export function AcademicManagementPage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search by subject, code, instructor, or group..."
                     aria-label="Search subjects"
-                    className="block h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
+                    className="block h-9 w-full rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-blue-500 dark:focus:bg-slate-900 dark:focus:ring-blue-500/25"
                   />
                 </div>
 
@@ -619,7 +627,10 @@ export function AcademicManagementPage() {
                       setSubjectModalOpen(true);
                     }}
                     onToggleArchive={(target) => void handleToggleArchive(target)}
-                    onDelete={(target) => setDeleteTarget({ kind: 'subject', item: target })}
+                    onDelete={(target) => {
+                      setDeleteError(null);
+                      setDeleteTarget({ kind: 'subject', item: target });
+                    }}
                   />
                 ))}
               </section>
@@ -661,12 +672,16 @@ export function AcademicManagementPage() {
           setSubjectModalOpen(true);
         }}
         onToggleArchive={(target) => void handleToggleArchive(target)}
-        onDelete={(target) => setDeleteTarget({ kind: 'subject', item: target })}
+        onDelete={(target) => {
+          setDeleteError(null);
+          setDeleteTarget({ kind: 'subject', item: target });
+        }}
       />
 
       <ConfirmDeleteDialog
         open={Boolean(deleteTarget)}
         loading={deleting}
+        error={deleteError}
         title={
           deleteTarget?.kind === 'group'
             ? `Delete group "${deleteTarget.item.name}"?`
@@ -675,11 +690,16 @@ export function AcademicManagementPage() {
         description={
           deleteTarget?.kind === 'group'
             ? 'Subjects inside this group will NOT be deleted. Their group assignment will be cleared and they will appear under Ungrouped.'
-            : 'This permanently removes this subject from your account. Any assignments linked to this subject will remain intact and become unlinked.'
+            : 'This permanently removes this subject from your account. Assignments, exams, and study goals linked to this subject remain intact and become unlinked. If syllabus topics, study sessions, or revision history are still linked, remove them first or archive this subject instead.'
         }
         confirmLabel={deleteTarget?.kind === 'group' ? 'Delete group' : 'Delete subject'}
         onConfirm={() => void handleConfirmDelete()}
-        onCancel={() => !deleting && setDeleteTarget(null)}
+        onCancel={() => {
+          if (!deleting) {
+            setDeleteTarget(null);
+            setDeleteError(null);
+          }
+        }}
       />
     </DashboardShell>
   );
